@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   CheckCircle2,
@@ -43,6 +44,15 @@ const PAYMENT_METHODS = [
 ];
 
 export function CartDrawer() {
+  const pathname = usePathname();
+  const isFridays = pathname?.startsWith("/fridays");
+  const pickupLocation = isFridays
+    ? "TGI Fridays™ Philippines (Selected Branch)"
+    : RESTAURANT_INFO.addressLine1;
+  const headerSubtitle = isFridays
+    ? "TGI Fridays™ PH · Pickup Order"
+    : `Hearth Pickup · ${RESTAURANT_INFO.neighborhood}`;
+
   const {
     cartOpen,
     closeCart,
@@ -195,7 +205,7 @@ export function CartDrawer() {
             <div className="flex items-center justify-between border-b border-hairline px-6 py-5">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-accent">
-                  Hearth Pickup · {RESTAURANT_INFO.neighborhood}
+                  {headerSubtitle}
                 </p>
                 <h2
                   id="cart-drawer-title"
@@ -232,7 +242,7 @@ export function CartDrawer() {
                     Ref: {orderSummary.code}
                   </p>
                   <p className="mt-2 max-w-xs text-sm text-ink-muted">
-                    Pickup at {RESTAURANT_INFO.addressLine1} ·{" "}
+                    Pickup at {pickupLocation} ·{" "}
                     <span className="font-medium text-ink">
                       {orderSummary.pickupTime}
                     </span>
