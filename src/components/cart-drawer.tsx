@@ -67,16 +67,23 @@ export function CartDrawer() {
     paymentMethod: string;
     total: number;
   } | null>(null);
+  const [orderError, setOrderError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (cartOpen) setOrderSummary(null);
-  }, [cartOpen]);
+  const handleCloseCart = () => {
+    setOrderSummary(null);
+    setOrderError(null);
+    closeCart();
+  };
 
   useEffect(() => {
     if (!cartOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeCart();
+      if (e.key === "Escape") {
+        setOrderSummary(null);
+        setOrderError(null);
+        closeCart();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -120,6 +127,7 @@ export function CartDrawer() {
     e.preventDefault();
     if (submitting || cartItems.length === 0) return;
     setSubmitting(true);
+    setOrderError(null);
     const code = `ORD-${Math.floor(1000 + Math.random() * 9000)}`;
     try {
       await savePreorder({
@@ -139,11 +147,7 @@ export function CartDrawer() {
         serviceCharge,
         total,
       });
-    } catch (err) {
-      console.error("Failed to persist pre-order to Firestore:", err);
-    } finally {
-      setSubmitting(false);
-                      clearCart();
+      clearCart();
       setAppliedPromo(null);
       setPromoInput("");
       setPromoMessage(null);
@@ -153,6 +157,13 @@ export function CartDrawer() {
         paymentMethod,
         total,
       });
+    } catch (err) {
+      console.error("Failed to persist pre-order to Firestore:", err);
+      setOrderError(
+        "We could not send your order right now. Please check your connection and try again."
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -169,7 +180,7 @@ export function CartDrawer() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={closeCart}
+            onClick={handleCloseCart}
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
           />
 
@@ -195,7 +206,7 @@ export function CartDrawer() {
               </div>
               <button
                 type="button"
-                onClick={closeCart}
+                onClick={handleCloseCart}
                 aria-label="Close pre-order bag"
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-surface-elevated text-ink transition-colors hover:bg-surface-subtle cursor-pointer"
               >
@@ -243,7 +254,7 @@ export function CartDrawer() {
                   </div>
 
                   <Button
-                    onClick={closeCart}
+                    onClick={handleCloseCart}
                     size="lg"
                     className="mt-7 w-full"
                   >
@@ -501,6 +512,11 @@ export function CartDrawer() {
                     <span className="tabular-nums">{formatPrice(total)}</span>
                   </div>
                 </div>
+                {orderError && (
+                  <p className="rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-300">
+                    {orderError}
+                  </p>
+                )}
                 <Button
                   type="submit"
                   form="preorder-checkout-form"
@@ -512,6 +528,10 @@ export function CartDrawer() {
                     ? "Sending to Hearth..."
                     : `Place Pickup Pre-Order · ${formatPrice(total)}`}
                 </Button>
+                <p className="text-center text-[10px] text-ink-faint">
+                  Your details are used solely for order fulfillment in
+                  accordance with the PH Data Privacy Act (RA 10173).
+                </p>
               </div>
             )}
           </motion.div>

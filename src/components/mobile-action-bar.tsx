@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { Calendar, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import { useApp } from "@/components/providers";
 
@@ -10,13 +11,13 @@ export function MobileActionBar() {
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface/92 backdrop-blur-xl px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] md:hidden">
       <div className="mx-auto grid max-w-md grid-cols-3 gap-2">
-        <a
+        <Link
           href="/#menu"
           className="flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border border-hairline bg-surface-elevated text-ink transition-colors active:scale-[0.98]"
         >
           <UtensilsCrossed className="h-4 w-4 text-ink-muted" />
           <span className="text-[11px] font-medium tracking-wide">Menu</span>
-        </a>
+        </Link>
 
         <button
           type="button"

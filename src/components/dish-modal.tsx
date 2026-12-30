@@ -12,11 +12,11 @@ import { formatPrice } from "@/lib/utils";
 export function DishModal() {
   const { selectedDish, setSelectedDish, addToCart, openCart, soldOutIds } =
     useApp();
-  const [justAdded, setJustAdded] = React.useState(false);
+  const [addedDishId, setAddedDishId] = React.useState<string | null>(null);
   const isSoldOut = selectedDish ? soldOutIds.includes(selectedDish.id) : false;
+  const justAdded = Boolean(selectedDish && addedDishId === selectedDish.id);
 
   useEffect(() => {
-    setJustAdded(false);
     if (!selectedDish) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSelectedDish(null);
@@ -146,10 +146,11 @@ export function DishModal() {
                 <Button
                   disabled={isSoldOut}
                   onClick={() => {
-                    if (isSoldOut) return;
+                    if (isSoldOut || !selectedDish) return;
                     addToCart(selectedDish);
-                    setJustAdded(true);
+                    setAddedDishId(selectedDish.id);
                     setTimeout(() => {
+                      setAddedDishId(null);
                       setSelectedDish(null);
                       openCart();
                     }, 350);

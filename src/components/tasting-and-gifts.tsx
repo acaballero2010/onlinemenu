@@ -49,6 +49,7 @@ export function TastingAndGifts() {
   const [senderName, setSenderName] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
   const [issuedVoucher, setIssuedVoucher] = useState<{
     code: string;
     amount: number;
@@ -59,6 +60,7 @@ export function TastingAndGifts() {
     e.preventDefault();
     if (submitting) return;
     setSubmitting(true);
+    setVoucherError(null);
     const code = `GIFT-${Math.floor(10000 + Math.random() * 90000)}`;
     try {
       await saveGiftVoucher({
@@ -70,15 +72,18 @@ export function TastingAndGifts() {
         senderName: senderName.trim(),
         message: message.trim(),
       });
-    } catch (err) {
-      console.error("Failed to save gift voucher:", err);
-    } finally {
-      setSubmitting(false);
       setIssuedVoucher({
         code,
         amount: selectedTier.amount,
         recipientName: recipientName.trim(),
       });
+    } catch (err) {
+      console.error("Failed to save gift voucher:", err);
+      setVoucherError(
+        "Could not issue your voucher right now. Please check your connection and try again."
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -406,6 +411,12 @@ export function TastingAndGifts() {
                       className="w-full rounded-xl border border-hairline bg-surface-elevated px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
                     />
                   </div>
+
+                  {voucherError && (
+                    <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-300">
+                      {voucherError}
+                    </p>
+                  )}
 
                   <Button
                     type="submit"

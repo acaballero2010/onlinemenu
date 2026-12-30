@@ -19,16 +19,14 @@ const NAV_LINKS = [
 
 export function Navbar({ solid = false }: { solid?: boolean }) {
   const { theme, toggleTheme, openReservation, openCart, cartCount } = useApp();
-  const [scrolled, setScrolled] = useState(solid);
+  const [windowScrolled, setWindowScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const scrolled = solid || windowScrolled;
 
   useEffect(() => {
-    if (solid) {
-      setScrolled(true);
-      return;
-    }
+    if (solid) return;
     const handleScroll = () => {
-      setScrolled(window.scrollY > 36);
+      setWindowScrolled(window.scrollY > 36);
     };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });

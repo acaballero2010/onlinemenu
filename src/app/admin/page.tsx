@@ -6,7 +6,6 @@ import {
   onAuthStateChanged,
   signInWithPopup,
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   signOut,
   type User,
 } from "firebase/auth";
@@ -35,6 +34,7 @@ import {
 import { MENU_CATEGORIES, MENU_ITEMS } from "@/data/restaurant";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/components/providers";
+import { isStaffEmail } from "@/lib/staff";
 import { cn, formatPrice } from "@/lib/utils";
 
 interface ReservationDoc {
@@ -93,10 +93,10 @@ export default function AdminPage() {
   const { soldOutIds } = useApp();
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
+  const authorized = isStaffEmail(user?.email);
 
   const [tab, setTab] = useState<AdminTab>("reservations");
   const [reservations, setReservations] = useState<ReservationDoc[]>([]);
@@ -112,7 +112,7 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !authorized) return;
     const unsubRes = onSnapshot(
       query(collection(db, "reservations"), orderBy("createdAt", "desc")),
       (snap) => {
@@ -142,17 +142,13 @@ export default function AdminPage() {
       unsubOrd();
       unsubGift();
     };
-  }, [user]);
+  }, [user, authorized]);
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
     try {
-      if (isSignUp) {
-        await createUserWithEmailAndPassword(auth, email, password);
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-      }
+      await signInWithEmailAndPassword(auth, email, password);
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : "Authentication failed."
@@ -272,22 +268,37 @@ export default function AdminPage() {
             )}
 
             <Button type="submit" size="lg" className="w-full">
-              {isSignUp ? "Create Staff Account" : "Sign In"}
+              Sign In
             </Button>
           </form>
+        </div>
+      </div>
+    );
+  }
 
-          <button
-            type="button"
-            onClick={() => {
-              setAuthError(null);
-              setIsSignUp((prev) => !prev);
-            }}
-            className="mt-4 w-full text-center text-xs text-ink-muted hover:text-accent cursor-pointer"
-          >
-            {isSignUp
-              ? "Already have a staff account? Sign in"
-              : "First time here? Create a staff account"}
-          </button>
+  if (!authorized) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-surface px-4 py-12">
+        <div className="w-full max-w-md rounded-3xl border border-hairline bg-surface-elevated p-8 text-center shadow-xl">
+          <Lock className="mx-auto h-8 w-8 text-accent" />
+          <h1 className="mt-4 font-serif text-3xl text-ink">
+            Staff Access Only
+          </h1>
+          <p className="mt-2 text-sm text-ink-muted">
+            Signed in as <strong className="text-ink">{user.email}</strong>,
+            which is not on the LIYAB staff allowlist.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5">
+            <Button onClick={() => signOut(auth)} size="lg" className="w-full">
+              Sign Out &amp; Switch Account
+            </Button>
+            <Link
+              href="/"
+              className="py-2 text-xs text-ink-muted hover:text-ink"
+            >
+              Return to LIYAB Manila
+            </Link>
+          </div>
         </div>
       </div>
     );

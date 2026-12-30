@@ -41,6 +41,7 @@ import {
   type PromoCodeDoc,
 } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
+import { isStaffEmail } from "@/lib/staff";
 import { cn, formatPrice } from "@/lib/utils";
 
 interface UnifiedGuest {
@@ -98,6 +99,7 @@ export default function AdminCrmPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
+  const authorized = isStaffEmail(user?.email);
 
   const [tab, setTab] = useState<CrmTab>("guests");
   const [search, setSearch] = useState("");
@@ -159,7 +161,7 @@ export default function AdminCrmPage() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !authorized) return;
     const unsubRes = onSnapshot(collection(db, "reservations"), (s) =>
       setReservations(s.docs.map((d) => d.data() as never))
     );
@@ -201,7 +203,7 @@ export default function AdminCrmPage() {
       unsubPromos();
       unsubCamp();
     };
-  }, [user]);
+  }, [user, authorized]);
 
   // Aggregate unified guest directory across all Firestore sources
   const unifiedGuests = useMemo<UnifiedGuest[]>(() => {
@@ -480,6 +482,34 @@ export default function AdminCrmPage() {
               Sign In
             </Button>
           </form>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authorized) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-surface px-4 py-12">
+        <div className="w-full max-w-md rounded-3xl border border-hairline bg-surface-elevated p-8 text-center shadow-xl">
+          <Lock className="mx-auto h-8 w-8 text-accent" />
+          <h1 className="mt-4 font-serif text-3xl text-ink">
+            Staff Access Only
+          </h1>
+          <p className="mt-2 text-sm text-ink-muted">
+            Signed in as <strong className="text-ink">{user.email}</strong>,
+            which is not on the LIYAB staff allowlist.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5">
+            <Button onClick={() => signOut(auth)} size="lg" className="w-full">
+              Sign Out &amp; Switch Account
+            </Button>
+            <Link
+              href="/"
+              className="py-2 text-xs text-ink-muted hover:text-ink"
+            >
+              Return to LIYAB Manila
+            </Link>
+          </div>
         </div>
       </div>
     );

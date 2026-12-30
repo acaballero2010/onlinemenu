@@ -7,6 +7,7 @@ import React, {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { MotionConfig } from "framer-motion";
 import type { MenuItem, SeatingOptionId } from "@/data/restaurant";
@@ -47,8 +48,35 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+const THEME_KEY = "liyab-theme";
+const themeListeners = new Set<() => void>();
+
+function subscribeTheme(callback: () => void) {
+  themeListeners.add(callback);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === THEME_KEY) callback();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    themeListeners.delete(callback);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getThemeSnapshot(): "light" | "dark" {
+  return window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+}
+
+function getThemeServerSnapshot(): "light" | "dark" {
+  return "light";
+}
+
 export function AppProviders({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getThemeServerSnapshot
+  );
   const [reservationOpen, setReservationOpen] = useState(false);
   const [reservationPrefill, setReservationPrefill] =
     useState<ReservationPrefill | null>(null);
@@ -63,24 +91,14 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("terreno-theme");
-    if (saved === "dark") {
-      setTheme("dark");
-      document.documentElement.classList.add("dark");
-    }
-  }, []);
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "light" ? "dark" : "light";
-      if (next === "dark") {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-      }
-      window.localStorage.setItem("terreno-theme", next);
-      return next;
-    });
+    const next = getThemeSnapshot() === "light" ? "dark" : "light";
+    window.localStorage.setItem(THEME_KEY, next);
+    document.documentElement.classList.toggle("dark", next === "dark");
+    themeListeners.forEach((listener) => listener());
   }, []);
 
   const openReservation = useCallback((prefill?: ReservationPrefill) => {

@@ -51,26 +51,6 @@ function buildUpcomingDates() {
 export function ReservationDrawer() {
   const { reservationOpen, reservationPrefill, closeReservation } = useApp();
 
-  const dates = useMemo(() => buildUpcomingDates(), []);
-  const [guests, setGuests] = useState(2);
-  const [selectedDate, setSelectedDate] = useState(dates[0]?.iso ?? "");
-  const [selectedTime, setSelectedTime] = useState("7:30 PM");
-  const [seating, setSeating] = useState<SeatingOptionId>("indoor");
-  const [guestName, setGuestName] = useState("");
-  const [guestEmail, setGuestEmail] = useState("");
-  const [notes, setNotes] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (reservationOpen) {
-      setConfirmedCode(null);
-      if (reservationPrefill?.guests) setGuests(reservationPrefill.guests);
-      if (reservationPrefill?.seating) setSeating(reservationPrefill.seating);
-      if (reservationPrefill?.notes) setNotes(reservationPrefill.notes);
-    }
-  }, [reservationOpen, reservationPrefill]);
-
   useEffect(() => {
     if (!reservationOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -79,6 +59,48 @@ export function ReservationDrawer() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [reservationOpen, closeReservation]);
+
+  const prefillKey = reservationOpen
+    ? `${reservationPrefill?.guests ?? 2}-${reservationPrefill?.seating ?? "indoor"}-${reservationPrefill?.notes ?? ""}`
+    : "closed";
+
+  return (
+    <AnimatePresence>
+      {reservationOpen && (
+        <ReservationDrawerContent
+          key={prefillKey}
+          initialGuests={reservationPrefill?.guests ?? 2}
+          initialSeating={reservationPrefill?.seating ?? "indoor"}
+          initialNotes={reservationPrefill?.notes ?? ""}
+          closeReservation={closeReservation}
+        />
+      )}
+    </AnimatePresence>
+  );
+}
+
+function ReservationDrawerContent({
+  initialGuests,
+  initialSeating,
+  initialNotes,
+  closeReservation,
+}: {
+  initialGuests: number;
+  initialSeating: SeatingOptionId;
+  initialNotes: string;
+  closeReservation: () => void;
+}) {
+  const dates = useMemo(() => buildUpcomingDates(), []);
+  const [guests, setGuests] = useState(initialGuests);
+  const [selectedDate, setSelectedDate] = useState(dates[0]?.iso ?? "");
+  const [selectedTime, setSelectedTime] = useState("7:30 PM");
+  const [seating, setSeating] = useState<SeatingOptionId>(initialSeating);
+  const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [notes, setNotes] = useState(initialNotes);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
 
   const selectedDateMeta = useMemo(
     () => dates.find((d) => d.iso === selectedDate) ?? dates[0],
@@ -94,6 +116,7 @@ export function ReservationDrawer() {
     e.preventDefault();
     if (submitting) return;
     setSubmitting(true);
+    setSubmitError(null);
     const randomCode = `LYB-${Math.floor(1000 + Math.random() * 9000)}`;
     try {
       await saveReservation({
@@ -106,23 +129,24 @@ export function ReservationDrawer() {
         guestEmail: guestEmail.trim(),
         notes: notes.trim(),
       });
+      setConfirmedCode(randomCode);
     } catch (err) {
       console.error("Failed to persist reservation to Firestore:", err);
+      setSubmitError(
+        "We could not confirm your table right now. Please check your connection and try again."
+      );
     } finally {
       setSubmitting(false);
-      setConfirmedCode(randomCode);
     }
   };
 
   return (
-    <AnimatePresence>
-      {reservationOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reservation-drawer-title"
-        >
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reservation-drawer-title"
+    >
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -505,6 +529,11 @@ export function ReservationDrawer() {
                     {selectedSeatingMeta.label}
                   </span>
                 </div>
+                {submitError && (
+                  <p className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-300">
+                    {submitError}
+                  </p>
+                )}
                 <Button
                   type="submit"
                   form="reservation-form"
@@ -514,11 +543,13 @@ export function ReservationDrawer() {
                 >
                   {submitting ? "Confirming..." : "Confirm Reservation"}
                 </Button>
+                <p className="mt-2.5 text-center text-[10px] text-ink-faint">
+                  Booking data is protected under the PH Data Privacy Act (RA
+                  10173).
+                </p>
               </div>
             )}
           </motion.div>
         </div>
-      )}
-    </AnimatePresence>
   );
 }
