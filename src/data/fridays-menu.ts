@@ -30,6 +30,127 @@ export interface FridaysCategory {
   addOns?: FridaysAddOn[];
 }
 
+export const FRIDAYS_IMAGES = {
+  heroRibs:
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1200&q=85",
+  appetizers:
+    "https://images.unsplash.com/photo-1513456852971-30c0b8199d4d?auto=format&fit=crop&w=1200&q=85",
+  friedApps:
+    "https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=1200&q=85",
+  wings:
+    "https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=1200&q=85",
+  salads:
+    "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&q=85",
+  platters:
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1200&q=85",
+  whiskeyRibs:
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1200&q=85",
+  steaks:
+    "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=1200&q=85",
+  classics:
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1200&q=85",
+  burgers:
+    "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=85",
+  pasta:
+    "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=1200&q=85",
+  pizza:
+    "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=85",
+  pizzaAlt:
+    "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1200&q=85",
+  desserts:
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=1200&q=85",
+  dessertsAlt:
+    "https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=1200&q=85",
+  mojitos:
+    "https://images.unsplash.com/photo-1551538827-9c037cb4f32a?auto=format&fit=crop&w=1200&q=85",
+  cocktails:
+    "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1200&q=85",
+  beer:
+    "https://images.unsplash.com/photo-1535958636474-b021ee887b13?auto=format&fit=crop&w=1200&q=85",
+  wine:
+    "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=1200&q=85",
+  beverages:
+    "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=1200&q=85",
+  morning:
+    "https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?auto=format&fit=crop&w=1200&q=85",
+} as const;
+
+export function getFridaysCategoryImage(categoryId: string): string {
+  switch (categoryId) {
+    case "appetizers":
+      return FRIDAYS_IMAGES.appetizers;
+    case "wings":
+      return FRIDAYS_IMAGES.wings;
+    case "salads":
+      return FRIDAYS_IMAGES.salads;
+    case "platters":
+      return FRIDAYS_IMAGES.platters;
+    case "whiskey-ribs":
+      return FRIDAYS_IMAGES.whiskeyRibs;
+    case "steaks":
+      return FRIDAYS_IMAGES.steaks;
+    case "classics":
+      return FRIDAYS_IMAGES.classics;
+    case "burgers":
+      return FRIDAYS_IMAGES.burgers;
+    case "pasta":
+      return FRIDAYS_IMAGES.pasta;
+    case "pizza":
+      return FRIDAYS_IMAGES.pizza;
+    case "desserts":
+      return FRIDAYS_IMAGES.desserts;
+    case "cocktails":
+      return FRIDAYS_IMAGES.mojitos;
+    case "wines-beers":
+      return FRIDAYS_IMAGES.beer;
+    case "beverages":
+      return FRIDAYS_IMAGES.beverages;
+    case "morning-kids":
+      return FRIDAYS_IMAGES.morning;
+    default:
+      return FRIDAYS_IMAGES.heroRibs;
+  }
+}
+
+export function getFridaysItemImage(
+  item: FridaysItem,
+  categoryId?: string
+): string {
+  const n = item.name.toLowerCase();
+  if (n.includes("mojito")) return FRIDAYS_IMAGES.mojitos;
+  if (n.includes("margarita") || n.includes("sangria") || n.includes("spritzer") || n.includes("negroni") || n.includes("old fashioned") || n.includes("manhattan") || n.includes("long island") || n.includes("mudslide") || n.includes("flight"))
+    return FRIDAYS_IMAGES.cocktails;
+  if (n.includes("fizzy") || n.includes("lemonade") || n.includes("mango") || n.includes("watermelon") || n.includes("tea") || n.includes("water") || n.includes("soda"))
+    return FRIDAYS_IMAGES.beverages;
+  if (n.includes("merlot") || n.includes("cabernet") || n.includes("pinot") || n.includes("chardonnay") || n.includes("sauvignon") || n.includes("scotch") || n.includes("gin"))
+    return FRIDAYS_IMAGES.wine;
+  if (n.includes("beer") || n.includes("san mig") || n.includes("carabao") || n.includes("corona"))
+    return FRIDAYS_IMAGES.beer;
+  if (n.includes("wing") || n.includes("buffalo")) return FRIDAYS_IMAGES.wings;
+  if (n.includes("burger") || n.includes("slider") || n.includes("sandwich") || n.includes("clubhouse"))
+    return FRIDAYS_IMAGES.burgers;
+  if (n.includes("pizza") || n.includes("margherita") || n.includes("pepperoni") || n.includes("four cheese") || n.includes("bacon and spinach") || n.includes("truffle bacon"))
+    return n.includes("margherita") || n.includes("pepperoni")
+      ? FRIDAYS_IMAGES.pizza
+      : FRIDAYS_IMAGES.pizzaAlt;
+  if (n.includes("pasta") || n.includes("spaghetti") || n.includes("rigatoni") || n.includes("carbonara") || n.includes("scampi") || n.includes("cioppino") || n.includes("mac & cheese") || n.includes("cajun shrimp"))
+    return FRIDAYS_IMAGES.pasta;
+  if (n.includes("salad") || n.includes("vinaigrette")) return FRIDAYS_IMAGES.salads;
+  if (n.includes("steak") || n.includes("t-bone") || n.includes("ribeye") || n.includes("sirloin") || n.includes("new york"))
+    return FRIDAYS_IMAGES.steaks;
+  if (n.includes("ribs") || n.includes("whiskey")) return FRIDAYS_IMAGES.whiskeyRibs;
+  if (n.includes("brownie") || n.includes("pie") || n.includes("cookie") || n.includes("cake") || n.includes("brûlée") || n.includes("ice cream"))
+    return n.includes("brûlée") || n.includes("cake")
+      ? FRIDAYS_IMAGES.dessertsAlt
+      : FRIDAYS_IMAGES.desserts;
+  if (n.includes("nacho") || n.includes("tostada")) return FRIDAYS_IMAGES.appetizers;
+  if (n.includes("fries") || n.includes("calamari") || n.includes("mozzarella") || n.includes("potato") || n.includes("crisps") || n.includes("fingers") || n.includes("fish"))
+    return FRIDAYS_IMAGES.friedApps;
+  if (n.includes("egg") || n.includes("tocino") || n.includes("omelette") || n.includes("sausage") || n.includes("kids"))
+    return FRIDAYS_IMAGES.morning;
+  return getFridaysCategoryImage(categoryId ?? "platters");
+}
+
 export const WING_SAUCES = [
   { name: "Whiskey Glaze", tag: "The Classic", badge: "signature" as const },
   { name: "Garlic Parmesan", tag: "All Time Fave", badge: "signature" as const },

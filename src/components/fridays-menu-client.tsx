@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -20,11 +21,13 @@ import {
   CLASSIC_SIDES,
   FRIDAYS_CATEGORIES,
   FRIDAYS_DEALS,
+  FRIDAYS_IMAGES,
   PREMIUM_SIDES,
   WING_SAUCES,
+  getFridaysCategoryImage,
+  getFridaysItemImage,
   type FridaysItem,
 } from "@/data/fridays-menu";
-import { HERO_IMAGE } from "@/data/restaurant";
 import { cn, formatPrice } from "@/lib/utils";
 
 function FridaysBracketTitle({
@@ -60,16 +63,19 @@ function FridaysBracketTitle({
 
 function FridaysItemCard({
   item,
+  categoryId,
   onAdd,
   selectedSauce,
 }: {
   item: FridaysItem;
+  categoryId?: string;
   onAdd: (item: FridaysItem, variantIdx: number) => void;
   selectedSauce?: string;
 }) {
   const [variantIdx, setVariantIdx] = useState(0);
   const [justAdded, setJustAdded] = useState(false);
   const activeVariant = item.variants[variantIdx] ?? item.variants[0];
+  const thumbSrc = getFridaysItemImage(item, categoryId);
 
   const handleAdd = () => {
     onAdd(item, variantIdx);
@@ -78,57 +84,68 @@ function FridaysItemCard({
   };
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-[#151518] p-5 transition-colors hover:border-[#D71920]/60">
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            {item.subGroup && (
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#D71920]">
-                {item.subGroup}
-              </p>
-            )}
-            <h3 className="text-base sm:text-lg font-extrabold uppercase tracking-wide text-white leading-snug">
-              {item.name}
-            </h3>
-          </div>
-          <span className="shrink-0 font-sans text-lg font-extrabold text-amber-300 tabular-nums">
-            {formatPrice(activeVariant.price)}
-          </span>
+    <div className="group flex flex-col justify-between rounded-2xl border border-zinc-800 bg-[#151518] p-4 sm:p-5 transition-colors hover:border-[#D71920]/60">
+      <div className="flex gap-4">
+        <div className="relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
+          <Image
+            src={thumbSrc}
+            alt={item.name}
+            fill
+            sizes="96px"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+          />
         </div>
-
-        {/* Badges */}
-        {item.badges && item.badges.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {item.badges.includes("signature") && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#D71920] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                <Flame className="h-2.5 w-2.5" />
-                Fridays™ Signature!
-              </span>
-            )}
-            {item.badges.includes("crowd") && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-red-500/40 bg-red-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-300">
-                <Heart className="h-2.5 w-2.5" />
-                Crowd Favorite
-              </span>
-            )}
-            {item.badges.includes("select-stores") && (
-              <span className="inline-flex items-center rounded-full border border-zinc-700 bg-zinc-800/80 px-2 py-0.5 text-[10px] text-zinc-300">
-                *Select stores
-              </span>
-            )}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="min-w-0">
+              {item.subGroup && (
+                <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#D71920]">
+                  {item.subGroup}
+                </p>
+              )}
+              <h3 className="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white leading-snug">
+                {item.name}
+              </h3>
+            </div>
+            <span className="shrink-0 font-sans text-base sm:text-lg font-extrabold text-amber-300 tabular-nums">
+              {formatPrice(activeVariant.price)}
+            </span>
           </div>
-        )}
 
-        {item.description && (
-          <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-zinc-400">
-            {item.description}
-          </p>
-        )}
-        {item.note && (
-          <p className="mt-1.5 text-[11px] font-semibold italic text-amber-300/90">
-            {item.note}
-          </p>
-        )}
+          {/* Badges */}
+          {item.badges && item.badges.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {item.badges.includes("signature") && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#D71920] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                  <Flame className="h-2.5 w-2.5" />
+                  Fridays™ Signature!
+                </span>
+              )}
+              {item.badges.includes("crowd") && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-red-500/40 bg-red-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-300">
+                  <Heart className="h-2.5 w-2.5" />
+                  Crowd Favorite
+                </span>
+              )}
+              {item.badges.includes("select-stores") && (
+                <span className="inline-flex items-center rounded-full border border-zinc-700 bg-zinc-800/80 px-2 py-0.5 text-[10px] text-zinc-300">
+                  *Select stores
+                </span>
+              )}
+            </div>
+          )}
+
+          {item.description && (
+            <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+              {item.description}
+            </p>
+          )}
+          {item.note && (
+            <p className="mt-1 text-[11px] font-semibold italic text-amber-300/90">
+              {item.note}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Variant Picker + Add to Order */}
@@ -213,11 +230,16 @@ export function FridaysMenuClient() {
       description: item.description ?? "",
       allergens: [],
       tags: [],
-      image: HERO_IMAGE,
+      image: getFridaysItemImage(item, activeCategory),
     });
   };
 
-  const handleAddDeal = (id: string, name: string, price: number) => {
+  const handleAddDeal = (
+    id: string,
+    name: string,
+    price: number,
+    image: string = FRIDAYS_IMAGES.platters
+  ) => {
     addToCart({
       id,
       name,
@@ -226,7 +248,7 @@ export function FridaysMenuClient() {
       description: "TGI Fridays Philippines Special Bundle",
       allergens: [],
       tags: [],
-      image: HERO_IMAGE,
+      image,
     });
     openCart();
   };
@@ -305,7 +327,19 @@ export function FridaysMenuClient() {
       </header>
 
       {/* Iconic Crimson Diagonal Hero ("PEOPLE OF THE STRIPES") */}
-      <section className="relative overflow-hidden bg-[#B5121B] py-14 sm:py-20">
+      <section className="relative overflow-hidden bg-[#B5121B] py-16 sm:py-24">
+        <Image
+          src={FRIDAYS_IMAGES.heroRibs}
+          alt="TGI Fridays Signature Whiskey Glazed Baby Back Ribs"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center opacity-35 mix-blend-multiply"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#B5121B]/85 via-[#B5121B]/75 to-[#0B0B0D]"
+        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-20"
@@ -364,19 +398,28 @@ export function FridaysMenuClient() {
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {/* B.T.S. Bistro To Share */}
-          <div className="flex flex-col justify-between rounded-3xl border border-zinc-800 bg-[#151518] p-6">
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <span className="rounded-full bg-[#D71920] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white">
-                  Save up to 40%
-                </span>
-                <span className="text-2xl font-black text-amber-300 tabular-nums">
-                  {formatPrice(FRIDAYS_DEALS.bts.price)}
-                </span>
-              </div>
-              <h3 className="mt-4 text-2xl font-black uppercase text-white">
-                {FRIDAYS_DEALS.bts.title}
-              </h3>
+          <div className="flex flex-col justify-between overflow-hidden rounded-3xl border border-zinc-800 bg-[#151518]">
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-900">
+              <Image
+                src={FRIDAYS_IMAGES.platters}
+                alt="B.T.S. Bistro To Share Platter"
+                fill
+                sizes="(max-width: 1024px) 100vw, 33vw"
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#151518] via-black/20 to-transparent" />
+              <span className="absolute left-4 top-4 rounded-full bg-[#D71920] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white shadow">
+                Save up to 40%
+              </span>
+              <span className="absolute right-4 bottom-3 text-2xl font-black text-amber-300 tabular-nums drop-shadow">
+                {formatPrice(FRIDAYS_DEALS.bts.price)}
+              </span>
+            </div>
+            <div className="flex flex-1 flex-col justify-between p-6 pt-3">
+              <div>
+                <h3 className="text-2xl font-black uppercase text-white">
+                  {FRIDAYS_DEALS.bts.title}
+                </h3>
               <p className="mt-1 text-xs text-zinc-400">
                 {FRIDAYS_DEALS.bts.subtitle}
               </p>
@@ -423,22 +466,32 @@ export function FridaysMenuClient() {
                 {FRIDAYS_DEALS.bts.permit}
               </p>
             </div>
+            </div>
           </div>
 
           {/* 375 All Yours All Day Season 5 */}
-          <div className="flex flex-col justify-between rounded-3xl border border-zinc-800 bg-[#151518] p-6">
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <span className="rounded-full bg-amber-400 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-black">
-                  Season 5
-                </span>
-                <span className="text-2xl font-black text-amber-300 tabular-nums">
-                  {formatPrice(FRIDAYS_DEALS.allYours.price)}
-                </span>
-              </div>
-              <h3 className="mt-4 text-2xl font-black uppercase text-white">
-                {FRIDAYS_DEALS.allYours.title}
-              </h3>
+          <div className="flex flex-col justify-between overflow-hidden rounded-3xl border border-zinc-800 bg-[#151518]">
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-900">
+              <Image
+                src={FRIDAYS_IMAGES.whiskeyRibs}
+                alt="All Yours All Day Season 5"
+                fill
+                sizes="(max-width: 1024px) 100vw, 33vw"
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#151518] via-black/20 to-transparent" />
+              <span className="absolute left-4 top-4 rounded-full bg-amber-400 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-black shadow">
+                Season 5
+              </span>
+              <span className="absolute right-4 bottom-3 text-2xl font-black text-amber-300 tabular-nums drop-shadow">
+                {formatPrice(FRIDAYS_DEALS.allYours.price)}
+              </span>
+            </div>
+            <div className="flex flex-1 flex-col justify-between p-6 pt-3">
+              <div>
+                <h3 className="text-2xl font-black uppercase text-white">
+                  {FRIDAYS_DEALS.allYours.title}
+                </h3>
               <p className="mt-1 text-xs text-zinc-400">
                 {FRIDAYS_DEALS.allYours.subtitle}
               </p>
@@ -481,22 +534,32 @@ export function FridaysMenuClient() {
                 {FRIDAYS_DEALS.allYours.permit}
               </p>
             </div>
+            </div>
           </div>
 
           {/* Classic Fridays Combo Pick 3 Apps */}
-          <div className="flex flex-col justify-between rounded-3xl border border-zinc-800 bg-[#151518] p-6">
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <span className="rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-zinc-300">
-                  Pick 3 Apps
-                </span>
-                <span className="text-2xl font-black text-amber-300 tabular-nums">
-                  {formatPrice(FRIDAYS_DEALS.comboPick3.price)}
-                </span>
-              </div>
-              <h3 className="mt-4 text-2xl font-black uppercase text-white">
-                {FRIDAYS_DEALS.comboPick3.title}
-              </h3>
+          <div className="flex flex-col justify-between overflow-hidden rounded-3xl border border-zinc-800 bg-[#151518]">
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-900">
+              <Image
+                src={FRIDAYS_IMAGES.appetizers}
+                alt="Classic Fridays Combo Pick 3 Apps"
+                fill
+                sizes="(max-width: 1024px) 100vw, 33vw"
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#151518] via-black/20 to-transparent" />
+              <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-black/60 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur-sm">
+                Pick 3 Apps
+              </span>
+              <span className="absolute right-4 bottom-3 text-2xl font-black text-amber-300 tabular-nums drop-shadow">
+                {formatPrice(FRIDAYS_DEALS.comboPick3.price)}
+              </span>
+            </div>
+            <div className="flex flex-1 flex-col justify-between p-6 pt-3">
+              <div>
+                <h3 className="text-2xl font-black uppercase text-white">
+                  {FRIDAYS_DEALS.comboPick3.title}
+                </h3>
               <p className="mt-1 text-xs text-zinc-400">
                 Build your own 3-appetizer tasting sampler for the table.
               </p>
@@ -529,6 +592,7 @@ export function FridaysMenuClient() {
               >
                 Add Pick 3 Combo · {formatPrice(FRIDAYS_DEALS.comboPick3.price)}
               </button>
+            </div>
             </div>
           </div>
         </div>
@@ -634,6 +698,33 @@ export function FridaysMenuClient() {
           }
         />
 
+        {/* Active Chapter Visual Banner */}
+        {!searchQuery.trim() && (
+          <div className="relative mb-8 h-44 sm:h-56 w-full overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900">
+            <Image
+              src={getFridaysCategoryImage(activeCategory)}
+              alt={currentCategory.label}
+              fill
+              sizes="(max-width: 1280px) 100vw, 1280px"
+              className="object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0D] via-[#0B0B0D]/45 to-transparent" />
+            <div className="absolute bottom-5 left-6 right-6 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#D71920]">
+                  TGI Fridays™ Philippines
+                </p>
+                <h3 className="text-2xl sm:text-3xl font-black uppercase text-white">
+                  {currentCategory.label}
+                </h3>
+              </div>
+              <p className="text-xs text-zinc-300 max-w-md">
+                {currentCategory.subtitle}
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Wings 6-Sauce Interactive Selector (Page 8) */}
         {!searchQuery.trim() && activeCategory === "wings" && (
           <div className="mb-8 rounded-2xl border border-zinc-800 bg-[#151518] p-5">
@@ -702,6 +793,7 @@ export function FridaysMenuClient() {
               <FridaysItemCard
                 key={item.id}
                 item={item}
+                categoryId={activeCategory}
                 selectedSauce={
                   activeCategory === "wings" ? selectedWingSauce : undefined
                 }
