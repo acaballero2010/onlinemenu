@@ -11,6 +11,7 @@ import {
   Phone,
   Plus,
   ShoppingBag,
+  Tag,
   Trash2,
   User,
   X,
@@ -18,7 +19,11 @@ import {
 import { useApp } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { RESTAURANT_INFO } from "@/data/restaurant";
-import { savePreorder } from "@/lib/firebase";
+import {
+  savePreorder,
+  validatePromoCode,
+  type PromoCodeDoc,
+} from "@/lib/firebase";
 import { cn, formatPrice } from "@/lib/utils";
 
 const PICKUP_TIMES = [
@@ -52,6 +57,10 @@ export function CartDrawer() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [pickupTime, setPickupTime] = useState(PICKUP_TIMES[0]);
   const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS[0]);
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<PromoCodeDoc | null>(null);
+  const [promoMessage, setPromoMessage] = useState<string | null>(null);
+  const [checkingPromo, setCheckingPromo] = useState(false);
   const [orderSummary, setOrderSummary] = useState<{
     code: string;
     pickupTime: string;
@@ -73,8 +82,39 @@ export function CartDrawer() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [cartOpen, closeCart]);
 
-  const serviceCharge = Math.round(cartSubtotal * 0.1);
-  const total = cartSubtotal + serviceCharge;
+  const discount = appliedPromo
+    ? appliedPromo.type === "percent"
+      ? Math.round((cartSubtotal * appliedPromo.value) / 100)
+      : Math.min(appliedPromo.value, cartSubtotal)
+    : 0;
+  const discountedSubtotal = Math.max(0, cartSubtotal - discount);
+  const serviceCharge = Math.round(discountedSubtotal * 0.1);
+  const total = discountedSubtotal + serviceCharge;
+
+  const handleApplyPromo = async () => {
+    if (!promoInput.trim() || checkingPromo) return;
+    setCheckingPromo(true);
+    setPromoMessage(null);
+    try {
+      const promo = await validatePromoCode(promoInput);
+      if (!promo) {
+        setAppliedPromo(null);
+        setPromoMessage("Invalid or expired promo code.");
+      } else if (cartSubtotal < promo.minSpend) {
+        setAppliedPromo(null);
+        setPromoMessage(
+          `Minimum spend of ${formatPrice(promo.minSpend)} required for ${promo.code}.`
+        );
+      } else {
+        setAppliedPromo(promo);
+        setPromoMessage(`Applied ${promo.code}: ${promo.description}`);
+      }
+    } catch {
+      setPromoMessage("Could not verify promo code right now.");
+    } finally {
+      setCheckingPromo(false);
+    }
+  };
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,6 +128,7 @@ export function CartDrawer() {
         customerPhone: customerPhone.trim(),
         pickupTime,
         paymentMethod,
+        ...(appliedPromo ? { promoCode: appliedPromo.code, discount } : {}),
         items: cartItems.map(({ item, quantity }) => ({
           id: item.id,
           name: item.name,
@@ -102,7 +143,10 @@ export function CartDrawer() {
       console.error("Failed to persist pre-order to Firestore:", err);
     } finally {
       setSubmitting(false);
-      clearCart();
+                      clearCart();
+      setAppliedPromo(null);
+      setPromoInput("");
+      setPromoMessage(null);
       setOrderSummary({
         code,
         pickupTime,
@@ -383,6 +427,46 @@ export function CartDrawer() {
                         ))}
                       </div>
                     </div>
+                    {/* Promo Code Input */}
+                    <div>
+                      <p className="mb-1.5 flex items-center gap-1.5 text-xs text-ink-muted">
+                        <Tag className="h-3.5 w-3.5 text-accent" />
+                        Promo Code (Optional)
+                      </p>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={promoInput}
+                          onChange={(e) =>
+                            setPromoInput(e.target.value.toUpperCase())
+                          }
+                          placeholder="e.g. SALCEDO15"
+                          className="h-10 flex-1 rounded-xl border border-hairline bg-surface-elevated px-3 font-mono text-xs uppercase text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+                        />
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={checkingPromo}
+                          onClick={handleApplyPromo}
+                          className="h-10 px-4"
+                        >
+                          {checkingPromo ? "..." : "Apply"}
+                        </Button>
+                      </div>
+                      {promoMessage && (
+                        <p
+                          className={cn(
+                            "mt-1.5 text-[11px]",
+                            appliedPromo
+                              ? "text-emerald-700 dark:text-emerald-300"
+                              : "text-red-600 dark:text-red-300"
+                          )}
+                        >
+                          {promoMessage}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </form>
               )}
@@ -398,6 +482,14 @@ export function CartDrawer() {
                       {formatPrice(cartSubtotal)}
                     </span>
                   </div>
+                  {discount > 0 && appliedPromo && (
+                    <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
+                      <span>Promo ({appliedPromo.code})</span>
+                      <span className="tabular-nums">
+                        −{formatPrice(discount)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-ink-muted">
                     <span>Service Charge (10%)</span>
                     <span className="tabular-nums">

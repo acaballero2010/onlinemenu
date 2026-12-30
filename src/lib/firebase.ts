@@ -5,8 +5,10 @@ import {
   collection,
   addDoc,
   doc,
+  getDoc,
   setDoc,
   updateDoc,
+  deleteDoc,
   onSnapshot,
   serverTimestamp,
 } from "firebase/firestore";
@@ -60,6 +62,8 @@ export interface PreorderPayload {
   customerPhone: string;
   pickupTime: string;
   paymentMethod: string;
+  promoCode?: string;
+  discount?: number;
   items: Array<{
     id: string;
     name: string;
@@ -141,4 +145,90 @@ export async function setSoldOutDishes(soldOutIds: string[]) {
     },
     { merge: true }
   );
+}
+
+// --- CRM & Marketing ---
+
+export interface CrmGuestPayload {
+  name: string;
+  email: string;
+  phone: string;
+  tier: "VIP" | "Regular" | "Corporate";
+  preferences: string;
+}
+
+export async function saveCrmGuest(payload: CrmGuestPayload) {
+  return addDoc(collection(db, "crm_guests"), {
+    ...payload,
+    email: payload.email.trim().toLowerCase(),
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function deleteCrmGuest(docId: string) {
+  return deleteDoc(doc(db, "crm_guests", docId));
+}
+
+export interface PromoCodeDoc {
+  code: string;
+  type: "percent" | "fixed";
+  value: number;
+  minSpend: number;
+  description: string;
+  active: boolean;
+}
+
+export async function savePromoCode(payload: PromoCodeDoc) {
+  const normalized = payload.code.trim().toUpperCase().replace(/\s+/g, "");
+  return setDoc(doc(db, "promo_codes", normalized), {
+    ...payload,
+    code: normalized,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function togglePromoCode(code: string, active: boolean) {
+  return updateDoc(doc(db, "promo_codes", code), {
+    active,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function deletePromoCode(code: string) {
+  return deleteDoc(doc(db, "promo_codes", code));
+}
+
+export async function validatePromoCode(
+  code: string
+): Promise<PromoCodeDoc | null> {
+  const normalized = code.trim().toUpperCase().replace(/\s+/g, "");
+  if (!normalized) return null;
+  const snap = await getDoc(doc(db, "promo_codes", normalized));
+  if (!snap.exists()) return null;
+  const data = snap.data() as PromoCodeDoc;
+  return data.active ? data : null;
+}
+
+export interface CampaignPayload {
+  title: string;
+  channel: "Email" | "SMS / Viber" | "Email + SMS";
+  segment: string;
+  subject: string;
+  body: string;
+  audienceSize: number;
+  status: "draft" | "scheduled" | "sent";
+}
+
+export async function saveCampaign(payload: CampaignPayload) {
+  return addDoc(collection(db, "marketing_campaigns"), {
+    ...payload,
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function updateCampaignStatus(
+  docId: string,
+  status: "draft" | "scheduled" | "sent"
+) {
+  return updateDoc(doc(db, "marketing_campaigns", docId), { status });
 }

@@ -305,9 +305,20 @@ export default function AdminPage() {
             >
               LIYAB
             </Link>
-            <span className="rounded-full bg-accent-soft px-3 py-0.5 text-[11px] font-medium uppercase tracking-[0.16em] text-accent">
-              Host &amp; Kitchen Stand
-            </span>
+            <nav className="flex items-center gap-1 rounded-full border border-hairline bg-surface-elevated p-1">
+              <Link
+                href="/admin"
+                className="rounded-full bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-foreground"
+              >
+                Host &amp; Kitchen
+              </Link>
+              <Link
+                href="/admin/crm"
+                className="rounded-full px-3.5 py-1.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors"
+              >
+                CRM &amp; Marketing
+              </Link>
+            </nav>
           </div>
 
           <div className="flex items-center gap-3">
